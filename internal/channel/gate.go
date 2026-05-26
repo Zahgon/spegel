@@ -10,56 +10,23 @@ type Gate struct {
 }
 
 // NewGate returns a new gate that is closed.
-func NewGate() *Gate {
-	return &Gate{
-		state: false,
-	}
-}
+func NewGate() *Gate { _ = "STUB: not implemented"; return nil }
 
 // State returns true when the gate is open and false when closed.
-func (g *Gate) State() bool {
-	g.mu.RLock()
-	defer g.mu.RUnlock()
-
-	return g.state
-}
+func (g *Gate) State() bool { _ = "STUB: not implemented"; return false }
 
 // Open opens the gate and informs any waiters.
 func (g *Gate) Open() {
-	g.set(true)
+	_ = "STUB: not implemented"
+
+	// Close closes the gate and informs any waiters.
+	return
 }
 
-// Close closes the gate and informs any waiters.
-func (g *Gate) Close() {
-	g.set(false)
-}
+func (g *Gate) Close() { _ = "STUB: not implemented"; return }
 
-func (g *Gate) set(state bool) {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-
-	if g.state == state {
-		return
-	}
-	g.state = state
-
-	for _, ch := range g.waiters {
-		ch <- nil
-	}
-	g.waiters = nil
-}
+func (g *Gate) set(state bool) { _ = "STUB: not implemented"; return }
 
 // WaitFor returns a channel that will block until the state is achieved.
 // Channel is not reusable, function should be called ones per use.
-func (g *Gate) WaitFor(state bool) <-chan any {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-
-	ch := make(chan any, 1)
-	if g.state == state {
-		ch <- nil
-		return ch
-	}
-	g.waiters = append(g.waiters, ch)
-	return ch
-}
+func (g *Gate) WaitFor(state bool) <-chan any { _ = "STUB: not implemented"; return nil }

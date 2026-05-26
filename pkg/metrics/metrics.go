@@ -2,8 +2,6 @@ package metrics
 
 import (
 	"github.com/prometheus/client_golang/prometheus"
-
-	"github.com/spegel-org/spegel/pkg/httpx"
 )
 
 var (
@@ -43,12 +41,4 @@ var (
 	}, []string{"registry"})
 )
 
-func Register() {
-	DefaultRegisterer.MustRegister(MirrorRequestsTotal)
-	DefaultRegisterer.MustRegister(MirrorLastSuccessTimestamp)
-	DefaultRegisterer.MustRegister(ResolveDurHistogram)
-	DefaultRegisterer.MustRegister(AdvertisedImageTags)
-	DefaultRegisterer.MustRegister(AdvertisedImageDigests)
-	DefaultRegisterer.MustRegister(AdvertisedContentDigests)
-	httpx.RegisterMetrics(DefaultRegisterer)
-}
+func Register() { _ = "STUB: not implemented"; return }

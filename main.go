@@ -2,35 +2,14 @@ package main
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
-	"fmt"
 	"log/slog"
-	"net"
-	"net/http"
-	"net/http/pprof"
-	"net/url"
 	"os"
-	"os/signal"
-	"path/filepath"
 	"regexp"
-	"syscall"
 	"time"
 
-	"golang.org/x/sync/errgroup"
-
 	"github.com/alexflint/go-arg"
-	"github.com/go-logr/logr"
-	"github.com/prometheus/client_golang/prometheus/promhttp"
 
-	"github.com/spegel-org/spegel/internal/cleanup"
-	"github.com/spegel-org/spegel/internal/version"
-	"github.com/spegel-org/spegel/pkg/metrics"
-	"github.com/spegel-org/spegel/pkg/oci"
-	"github.com/spegel-org/spegel/pkg/registry"
 	"github.com/spegel-org/spegel/pkg/routing"
-	"github.com/spegel-org/spegel/pkg/state"
-	"github.com/spegel-org/spegel/pkg/web"
 )
 
 type VersionCmd struct {
@@ -99,273 +78,50 @@ func main() {
 	}
 }
 
-func run(ctx context.Context, args *Arguments) error {
-	ctx, cancel := signal.NotifyContext(ctx, syscall.SIGTERM)
-	defer cancel()
+func run(ctx context.Context, args *Arguments) error { _ = "STUB: not implemented"; return nil }
 
-	opts := slog.HandlerOptions{
-		AddSource: true,
-		Level:     args.LogLevel,
-	}
-	handler := slog.NewJSONHandler(os.Stderr, &opts)
-	log := logr.FromSlogHandler(handler)
-	ctx = logr.NewContext(ctx, log)
-
-	err := func() error {
-		switch {
-		case args.Version != nil:
-			return versionCommand(ctx, args.Version)
-		case args.Configuration != nil:
-			return configurationCommand(ctx, args.Configuration)
-		case args.Registry != nil:
-			return registryCommand(ctx, args.Registry)
-		case args.Cleanup != nil:
-			return cleanupCommand(ctx, args.Cleanup)
-		case args.CleanupWait != nil:
-			return cleanupWaitCommand(ctx, args.CleanupWait)
-		default:
-			return errors.New("unknown subcommand")
-		}
-	}()
-	if err != nil {
-		log.Error(err, "exit with error")
-		return err
-	}
-	if args.Version != nil {
-		log.Info("exit gracefully")
-	}
+func versionCommand(_ context.Context, args *VersionCmd) error {
+	_ = "STUB: not implemented"
 	return nil
 }
 
-func versionCommand(_ context.Context, args *VersionCmd) error {
-	versionInfo, err := version.Load()
-	if err != nil {
-		return err
-	}
-	switch args.Format {
-	case "text":
-		//nolint: forbidigo // Output already formatted so no need to log formatting.
-		fmt.Printf("spegel version %s %s\n", versionInfo.Build.Version, versionInfo.Build.Commit)
-		return nil
-	case "json":
-		b, err := json.Marshal(&versionInfo)
-		if err != nil {
-			return err
-		}
-		//nolint: forbidigo // Output already formatted so no need to log formatting.
-		fmt.Print(string(b))
-		return nil
-	default:
-		return fmt.Errorf("unknown output format %s", args.Format)
-	}
-}
+//nolint: forbidigo // Output already formatted so no need to log formatting.
+
+//nolint: forbidigo // Output already formatted so no need to log formatting.
 
 func configurationCommand(ctx context.Context, args *ConfigurationCmd) error {
-	username, password, err := loadBasicAuth()
-	if err != nil {
-		return err
-	}
-	err = oci.AddMirrorConfiguration(ctx, args.ContainerdRegistryConfigPath, args.MirroredRegistries, args.MirrorTargets, args.ResolveTags, args.PrependExisting, username, password)
-	if err != nil {
-		return err
-	}
+	_ = "STUB: not implemented"
 	return nil
 }
 
 func registryCommand(ctx context.Context, args *RegistryCmd) error {
-	log := logr.FromContextOrDiscard(ctx)
-	g, ctx := errgroup.WithContext(ctx)
-
-	versionInfo, err := version.Load()
-	if err != nil {
-		return err
-	}
-	err = versionInfo.Preflight()
-	if err != nil {
-		return err
-	}
-
-	username, password, err := loadBasicAuth()
-	if err != nil {
-		return err
-	}
-	ociClient, err := oci.NewClient()
-	if err != nil {
-		return err
-	}
-
-	filters := []oci.Filter{}
-	regFilter, err := oci.FilterForMirroredRegistries(args.MirroredRegistries)
-	if err != nil {
-		return err
-	}
-	if regFilter != nil {
-		filters = append(filters, *regFilter)
-	}
-	for _, r := range args.RegistryFilters {
-		filters = append(filters, oci.RegexFilter{Regex: r})
-	}
-
-	// OCI Store
-	ociStore, err := oci.NewContainerd(ctx, args.ContainerdSock, args.ContainerdNamespace, oci.WithContentPath(args.ContainerdContentPath))
-	if err != nil {
-		return err
-	}
-	defer ociStore.Close()
-
-	// Router
-	_, registryPort, err := net.SplitHostPort(args.RegistryAddr)
-	if err != nil {
-		return err
-	}
-	bootstrapper, err := getBootstrapper(args.BootstrapConfig)
-	if err != nil {
-		return err
-	}
-	routerOpts := []routing.P2PRouterOption{
-		routing.WithDataDir(args.DataDir),
-	}
-	router, err := routing.NewP2PRouter(ctx, args.RouterAddr, bootstrapper, registryPort, routerOpts...)
-	if err != nil {
-		return err
-	}
-	g.Go(func() error {
-		err := router.Run(ctx)
-		if err != nil {
-			return err
-		}
-		return nil
-	})
-
-	// State tracking
-	g.Go(func() error {
-		err := state.Track(ctx, ociStore, router, state.WithRegistryFilters(filters))
-		if err != nil && !errors.Is(err, context.Canceled) {
-			return err
-		}
-		return nil
-	})
-
-	// Registry
-	registryOpts := []registry.RegistryOption{
-		registry.WithRegistryFilters(filters),
-		registry.WithResolveTimeout(args.MirrorResolveTimeout),
-		registry.WithBasicAuth(username, password),
-		registry.WithOCIClient(ociClient),
-	}
-	reg, err := registry.NewRegistry(ociStore, router, registryOpts...)
-	if err != nil {
-		return err
-	}
-	regSrv := &http.Server{
-		Addr:    args.RegistryAddr,
-		Handler: reg.Handler(log),
-	}
-	g.Go(func() error {
-		if err := regSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			return err
-		}
-		return nil
-	})
-	g.Go(func() error {
-		<-ctx.Done()
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancel()
-		return regSrv.Shutdown(shutdownCtx)
-	})
-
-	// Metrics, pprof, and debug web
-	metrics.Register()
-	mux := http.NewServeMux()
-	mux.Handle("/metrics", promhttp.HandlerFor(metrics.DefaultGatherer, promhttp.HandlerOpts{}))
-	mux.Handle("/debug/pprof/", http.HandlerFunc(pprof.Index))
-	mux.Handle("/debug/pprof/profile", http.HandlerFunc(pprof.Profile))
-	mux.Handle("/debug/pprof/trace", http.HandlerFunc(pprof.Trace))
-	mux.Handle("/debug/pprof/symbol", http.HandlerFunc(pprof.Symbol))
-	mux.Handle("/debug/pprof/heap", pprof.Handler("heap"))
-	mux.Handle("/debug/pprof/allocs", pprof.Handler("allocs"))
-	mux.Handle("/debug/pprof/goroutine", pprof.Handler("goroutine"))
-	mux.Handle("/debug/pprof/threadcreate", pprof.Handler("threadcreate"))
-	mux.Handle("/debug/pprof/block", pprof.Handler("block"))
-	mux.Handle("/debug/pprof/mutex", pprof.Handler("mutex"))
-	if args.DebugWebEnabled {
-		webOpts := []web.WebOption{
-			web.WithOCIClient(ociClient),
-			web.WithRegistryFilters(filters),
-		}
-		mirror := &url.URL{
-			Scheme: "http",
-			Host:   args.RegistryAddr,
-		}
-		web, err := web.NewWeb(router, ociStore, reg, mirror, webOpts...)
-		if err != nil {
-			return err
-		}
-		mux.Handle("/debug/web/", web.Handler(log))
-	}
-	metricsSrv := &http.Server{
-		Addr:    args.MetricsAddr,
-		Handler: mux,
-	}
-	g.Go(func() error {
-		if err := metricsSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			return err
-		}
-		return nil
-	})
-	g.Go(func() error {
-		<-ctx.Done()
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancel()
-		return metricsSrv.Shutdown(shutdownCtx)
-	})
-
-	log.Info("running Spegel", "registry", args.RegistryAddr, "router", args.RouterAddr)
-	err = g.Wait()
-	if err != nil {
-		return err
-	}
+	_ = "STUB: not implemented"
 	return nil
 }
 
+// OCI Store
+
+// Router
+
+// State tracking
+
+// Registry
+
+// Metrics, pprof, and debug web
+
 func cleanupCommand(ctx context.Context, args *CleanupCmd) error {
-	err := cleanup.Run(ctx, args.Addr, args.ContainerdRegistryConfigPath)
-	if err != nil {
-		return err
-	}
+	_ = "STUB: not implemented"
 	return nil
 }
 
 func cleanupWaitCommand(ctx context.Context, args *CleanupWaitCmd) error {
-	err := cleanup.Wait(ctx, args.ProbeEndpoint, args.Period, args.Threshold)
-	if err != nil {
-		return err
-	}
+	_ = "STUB: not implemented"
 	return nil
 }
 
-func getBootstrapper(cfg BootstrapConfig) (routing.Bootstrapper, error) { //nolint: ireturn // Return type can be different structs.
-	switch cfg.BootstrapKind {
-	case "dns":
-		return routing.NewDNSBootstrapper(cfg.DNSBootstrapDomain), nil
-	case "http":
-		return routing.NewHTTPBootstrapper(cfg.HTTPBootstrapAddr, cfg.HTTPBootstrapPeer), nil
-	case "static":
-		return routing.NewStaticBootstrapperFromStrings(cfg.StaticBootstrapPeers)
-	default:
-		return nil, fmt.Errorf("unknown bootstrap kind %s", cfg.BootstrapKind)
-	}
+func getBootstrapper(cfg BootstrapConfig) (routing.Bootstrapper, error) {
+	_ = "STUB: not implemented" //nolint: ireturn // Return type can be different structs.
+	return *new(routing.Bootstrapper), nil
 }
 
-func loadBasicAuth() (string, string, error) {
-	dirPath := "/etc/secrets/basic-auth"
-	username, err := os.ReadFile(filepath.Join(dirPath, "username"))
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return "", "", err
-	}
-	password, err := os.ReadFile(filepath.Join(dirPath, "password"))
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return "", "", err
-	}
-	return string(username), string(password), nil
-}
+func loadBasicAuth() (string, string, error) { _ = "STUB: not implemented"; return "", "", nil }

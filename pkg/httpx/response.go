@@ -2,12 +2,10 @@ package httpx
 
 import (
 	"bufio"
-	"errors"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
-	"strconv"
 )
 
 type ResponseWriter interface {
@@ -38,118 +36,43 @@ type response struct {
 	wroteHeader bool
 }
 
-func (r *response) WriteHeader(statusCode int) {
-	if !r.wroteHeader {
-		r.wroteHeader = true
-		r.status = statusCode
-	}
-	r.ResponseWriter.WriteHeader(statusCode)
-}
+func (r *response) WriteHeader(statusCode int) { _ = "STUB: not implemented"; return }
 
-func (r *response) Write(b []byte) (int, error) {
-	if !r.wroteHeader {
-		r.WriteHeader(http.StatusOK)
-	}
-	n, err := r.ResponseWriter.Write(b)
-	r.size += int64(n)
-	return n, err
-}
+func (r *response) Write(b []byte) (int, error) { _ = "STUB: not implemented"; return 0, nil }
 
-func (r *response) WriteError(statusCode int, err error) {
-	if r.wroteHeader {
-		return
-	}
-
-	r.error = err
-
-	b, ct, rbErr := func() ([]byte, string, error) {
-		var respErr ResponseError
-		if !errors.As(err, &respErr) {
-			return nil, "", nil
-		}
-		b, ct, err := respErr.ResponseBody()
-		if err != nil {
-			return nil, "", err
-		}
-		return b, ct, err
-	}()
-	if rbErr != nil {
-		r.error = errors.Join(r.error, rbErr)
-	}
-
-	if ct != "" {
-		r.Header().Set(HeaderContentType, ct)
-	}
-	r.Header().Set(HeaderContentLength, strconv.FormatInt(int64(len(b)), 10))
-	r.WriteHeader(statusCode)
-
-	if r.method == http.MethodHead {
-		return
-	}
-
-	_, wErr := r.Write(b)
-	if wErr != nil {
-		r.error = errors.Join(r.error, wErr)
-		return
-	}
-}
+func (r *response) WriteError(statusCode int, err error) { _ = "STUB: not implemented"; return }
 
 func (r *response) Flush() {
-	//nolint: errcheck // No method to throw the error.
-	flusher := r.ResponseWriter.(http.Flusher)
-	flusher.Flush()
+	_ = "STUB: not implemented"
+	// nolint: errcheck // No method to throw the error.
+	return
 }
 
 func (r *response) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	_ = "STUB: not implemented"
 	//nolint: errcheck // No method to throw the error.
-	hijacker := r.ResponseWriter.(http.Hijacker)
-	return hijacker.Hijack()
+	return *new(net.Conn), nil, nil
 }
 
-func (r *response) ReadFrom(rd io.Reader) (int64, error) {
-	if !r.wroteHeader {
-		r.WriteHeader(http.StatusOK)
-	}
-	n, err := io.Copy(r.ResponseWriter, rd)
-	r.size += n
-	return n, err
-}
+func (r *response) ReadFrom(rd io.Reader) (int64, error) { _ = "STUB: not implemented"; return 0, nil }
 
 func (r *response) Unwrap() http.ResponseWriter {
-	return r.ResponseWriter
+	_ = "STUB: not implemented"
+	return *new(http.ResponseWriter)
 }
 
-func (r *response) Status() int {
-	if !r.wroteHeader {
-		return http.StatusOK
-	}
-	return r.status
-}
+func (r *response) Status() int { _ = "STUB: not implemented"; return 0 }
 
-func (r *response) Error() error {
-	return r.error
-}
+func (r *response) Error() error { _ = "STUB: not implemented"; return nil }
 
-func (r *response) Size() int64 {
-	return r.size
-}
+func (r *response) Size() int64 { _ = "STUB: not implemented"; return 0 }
 
-func (r *response) SetAttrs(key string, value any) {
-	if r.attrs == nil {
-		r.attrs = map[string]any{}
-	}
-	r.attrs[key] = value
-}
+func (r *response) SetAttrs(key string, value any) { _ = "STUB: not implemented"; return }
 
-func (r *response) HeadersWritten() bool {
-	return r.wroteHeader
-}
+func (r *response) HeadersWritten() bool { _ = "STUB: not implemented"; return false }
 
 // NewRecorder returns a response writer using a recorder along with the recorder.
 func NewRecorder() (ResponseWriter, *httptest.ResponseRecorder) {
-	rec := httptest.NewRecorder()
-	rw := &response{
-		ResponseWriter: rec,
-	}
-	return rw, rec
+	_ = "STUB: not implemented"
+	return *new(ResponseWriter), nil
 }

@@ -24,10 +24,4 @@ const (
 )
 
 // CopyHeader copies header from source to destination.
-func CopyHeader(dst, src http.Header) {
-	for k, vv := range src {
-		for _, v := range vv {
-			dst.Add(k, v)
-		}
-	}
-}
+func CopyHeader(dst, src http.Header) { _ = "STUB: not implemented"; return }

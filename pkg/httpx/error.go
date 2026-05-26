@@ -11,16 +11,11 @@ type BasicResponseError struct {
 	Body string
 }
 
-func NewBasicResponseError(body string) *BasicResponseError {
-	return &BasicResponseError{
-		Body: body,
-	}
-}
+func NewBasicResponseError(body string) *BasicResponseError { _ = "STUB: not implemented"; return nil }
 
-func (e *BasicResponseError) Error() string {
-	return e.Body
-}
+func (e *BasicResponseError) Error() string { _ = "STUB: not implemented"; return "" }
 
 func (e *BasicResponseError) ResponseBody() ([]byte, string, error) {
-	return []byte(e.Body), ContentTypeText, nil
+	_ = "STUB: not implemented"
+	return nil, "", nil
 }

@@ -1,10 +1,6 @@
 package web
 
 import (
-	"errors"
-	"fmt"
-	"html"
-
 	"github.com/spegel-org/spegel/pkg/httpx"
 )
 
@@ -14,13 +10,9 @@ type HTMLResponseError struct {
 	error
 }
 
-func NewHTMLResponseError(err error) *HTMLResponseError {
-	return &HTMLResponseError{err}
-}
+func NewHTMLResponseError(err error) *HTMLResponseError { _ = "STUB: not implemented"; return nil }
 
 func (e *HTMLResponseError) ResponseBody() ([]byte, string, error) {
-	if e.error == nil {
-		return nil, "", errors.New("no error set")
-	}
-	return fmt.Appendf(nil, `<p class="error">%s</p>`, html.EscapeString(e.Error())), httpx.ContentTypeText, nil
+	_ = "STUB: not implemented"
+	return nil, "", nil
 }

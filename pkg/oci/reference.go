@@ -1,9 +1,6 @@
 package oci
 
 import (
-	"errors"
-	"fmt"
-
 	"github.com/opencontainers/go-digest"
 )
 
@@ -15,41 +12,10 @@ type Reference struct {
 	Digest     digest.Digest
 }
 
-func (r Reference) String() string {
-	tag := ""
-	if r.Tag != "" {
-		tag = ":" + r.Tag
-	}
-	digest := ""
-	if r.Digest != "" {
-		digest = "@" + r.Digest.String()
-	}
-	return fmt.Sprintf("%s/%s%s%s", r.Registry, r.Repository, tag, digest)
-}
+func (r Reference) String() string { _ = "STUB: not implemented"; return "" }
 
 // Validate checks that the contents of the reference is valid.
-func (r Reference) Validate() error {
-	if r.Registry == "" {
-		return errors.New("reference needs to contain a registry")
-	}
-	if r.Repository == "" {
-		return errors.New("reference needs to contain a repository")
-	}
-	if r.Digest != "" {
-		if err := r.Digest.Validate(); err != nil {
-			return err
-		}
-	}
-	if r.Digest == "" && r.Tag == "" {
-		return errors.New("either tag or digest has to be set")
-	}
-	return nil
-}
+func (r Reference) Validate() error { _ = "STUB: not implemented"; return nil }
 
 // Identifier returns the digest if set or alternatively if not the full image reference with the tag.
-func (r Reference) Identifier() string {
-	if r.Digest != "" {
-		return r.Digest.String()
-	}
-	return fmt.Sprintf("%s/%s:%s", r.Registry, r.Repository, r.Tag)
-}
+func (r Reference) Identifier() string { _ = "STUB: not implemented"; return "" }

@@ -22,11 +22,4 @@ var (
 	}, []string{"handler"})
 )
 
-func RegisterMetrics(registerer prometheus.Registerer) {
-	if registerer == nil {
-		registerer = prometheus.DefaultRegisterer
-	}
-	registerer.MustRegister(HttpRequestDurHistogram)
-	registerer.MustRegister(HttpResponseSizeHistogram)
-	registerer.MustRegister(HttpRequestsInflight)
-}
+func RegisterMetrics(registerer prometheus.Registerer) { _ = "STUB: not implemented"; return }
